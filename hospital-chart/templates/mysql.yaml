@@ -1,0 +1,57 @@
+# 1. Le stockage (Pour ne pas perdre les données des patients)
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: mysql-pv-claim
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+---
+# 2. Le Deployment MySQL
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hospital-db
+spec:
+  selector:
+    matchLabels:
+      app: hospital-db
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app: hospital-db
+    spec:
+      containers:
+        - image: mysql:5.7
+          name: mysql
+          env:
+            - name: MYSQL_ROOT_PASSWORD
+              value: "Password@123" # À remplacer par un Secret plus tard
+            - name: MYSQL_DATABASE
+              value: "hospital_db"
+          ports:
+            - containerPort: 3306
+              name: mysql
+          volumeMounts:
+            - name: mysql-persistent-storage
+              mountPath: /var/lib/mysql
+      volumes:
+        - name: mysql-persistent-storage
+          persistentVolumeClaim:
+            claimName: mysql-pv-claim
+---
+# 3. Le Service pour que le PHP puisse parler à la DB
+apiVersion: v1
+kind: Service
+metadata:
+  name: db-service
+spec:
+  ports:
+    - port: 3306
+  selector:
+    app: hospital-db
