@@ -1,0 +1,41 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "hospital-chart.fullname" . }}
+  labels:
+    app: hospital
+    env: {{ .Values.environment }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      app: hospital
+  template:
+    metadata:
+      labels:
+        app: hospital
+    spec:
+      containers:
+        # --- Le moteur PHP ---
+        - name: php
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          ports:
+            - containerPort: 9000
+          env:
+            - name: DB_HOST
+              value: {{ .Values.db.host }}
+            - name: DB_NAME
+              value: {{ .Values.db.name }}
+            - name: DB_USER
+              value: {{ .Values.db.user }}
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: hospital-db-secret
+                  key: password
+
+        # --- Le serveur Web (Nginx) ---
+        - name: nginx
+          image: nginx:alpine
+          ports:
+            - containerPort: 80

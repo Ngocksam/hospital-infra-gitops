@@ -1,0 +1,9 @@
+environment: staging
+replicaCount: 2
+image:
+  repository: ton-pseudo/hospital-app
+  tag: 1.0.0-rc
+db:
+  host: "db-staging-service"
+  name: "hospital_staging"
+  user: "staging_user"
